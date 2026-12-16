@@ -142,6 +142,12 @@ ul{list-style:none;margin:0;padding:0}
 .sv small{color:var(--mu)}
 .svp{background:var(--s1);border:1px solid var(--ac);border-radius:16px;padding:14px 16px;margin-bottom:18px}
 .ss{margin:14px 14px 0;font-size:12px;color:var(--mu)}
+.cons{display:flex;gap:10px;align-items:flex-start;margin-top:12px;color:var(--tx);font-size:14px;cursor:pointer}
+.cons input{margin-top:3px;width:18px;height:18px;accent-color:var(--ac);flex:none}
+.lnk{color:var(--ac2);text-decoration:underline;font-size:14px;margin-top:6px;padding:2px 0}
+.chip.ask{background:#3a1d3f;color:#ff9db8;border-color:#4a2447}
+.pol h2{font:600 15px Unbounded,sans-serif;margin:20px 0 8px}
+.pol p{margin:0 0 10px;line-height:1.6}
 @media (max-width:820px){
  .ss{display:none}
  .app{display:block}
@@ -302,7 +308,7 @@ function dataHTML(){
  return h}
 const SBURL='https://tlhbubfnoifwcegegiju.supabase.co',SBKEY='sb_publishable_4um8sWDBvANSwTM0bgSGzg_NuZxq3kA',MK='focus-sync-v1';
 let sb=null;try{if(window.supabase)sb=window.supabase.createClient(SBURL,SBKEY)}catch(e){}
-let U=null,META={uid:'',remoteT:'',dirty:false},SY={st:'idle',busy:false},SYNCQ=null,AU={e:'',p:'',msg:'',busy:false},pt=null,pulled='';
+let U=null,META={uid:'',remoteT:'',dirty:false},SY={st:'idle',busy:false},SYNCQ=null,AU={e:'',p:'',c:false,msg:'',busy:false},pt=null,pulled='';
 try{const m=JSON.parse(localStorage.getItem(MK));if(m&&typeof m==='object')META=Object.assign(META,m)}catch(e){}
 const saveMeta=()=>{try{localStorage.setItem(MK,JSON.stringify(META))}catch(e){}};
 const rawSave=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -352,9 +358,10 @@ async function doAuth(kind){
  const e=AU.e.trim(),p=AU.p;
  if(!e||!p){AU.msg='Введи почту и пароль.';render();return}
  if(kind==='up'&&p.length<8){AU.msg='Пароль должен быть не короче 8 символов.';render();return}
+ if(kind==='up'&&!AU.c){AU.msg='Для регистрации нужно согласие на обработку данных.';render();return}
  AU.busy=true;AU.msg='';render();
  try{
-  const r=kind==='in'?await sb.auth.signInWithPassword({email:e,password:p}):await sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:location.origin+location.pathname}});
+  const r=kind==='in'?await sb.auth.signInWithPassword({email:e,password:p}):await sb.auth.signUp({email:e,password:p,options:{emailRedirectTo:location.origin+location.pathname,data:{consent_at:new Date().toISOString(),policy_version:'2026-12-16'}}});
   if(r.error)AU.msg=trErr(r.error.message);
   else if(kind==='up'&&!(r.data&&r.data.session))AU.msg='Мы отправили письмо со ссылкой подтверждения на '+e+'. Открой её, и вход произойдёт автоматически.';
   else AU.p='';
@@ -373,11 +380,11 @@ function acctHTML(){
  let h=`<h2 class='sec' style='margin-top:0'>Аккаунт</h2>`;
  if(!sb)return h+`<div class='soon' style='max-width:640px;margin-bottom:22px'>Сервис входа не загрузился. Нужен интернет. Данные по-прежнему сохраняются на этом устройстве.</div>`;
  if(!U){
-  h+=`<div class='svp' style='border-color:var(--line);margin-bottom:22px'><p class='sub' style='margin:0 0 10px'>Войди, чтобы твои данные были на всех устройствах.</p><div class='add' style='margin-top:0'><input id='ae' type='email' autocomplete='email' placeholder='Почта' aria-label='Почта' value="${esc(AU.e)}"><input id='ap' type='password' autocomplete='current-password' placeholder='Пароль (от 8 символов)' aria-label='Пароль' value="${esc(AU.p)}"></div><div class='add'><button class='btn' data-a='alogin' ${AU.busy?'disabled':''}>Войти</button><button class='chip' data-a='areg' style='padding:12px 18px' ${AU.busy?'disabled':''}>Создать аккаунт</button></div>${AU.msg?`<p class='sub' style='margin:10px 0 0;color:var(--ac2)'>${esc(AU.msg)}</p>`:''}</div>`;
+  h+=`<div class='svp' style='border-color:var(--line);margin-bottom:22px'><p class='sub' style='margin:0 0 10px'>Войди, чтобы твои данные были на всех устройствах.</p><div class='add' style='margin-top:0'><input id='ae' type='email' autocomplete='email' placeholder='Почта' aria-label='Почта' value="${esc(AU.e)}"><input id='ap' type='password' autocomplete='current-password' placeholder='Пароль (от 8 символов)' aria-label='Пароль' value="${esc(AU.p)}"></div><label class='cons'><input id='ac' type='checkbox' ${AU.c?'checked':''}><span>Я согласен(на) на обработку моей почты и данных приложения и на их хранение на сервере за пределами России (нужно только при регистрации).</span></label><button class='lnk' data-a='tab' data-v='policy'>Политика конфиденциальности</button><div class='add'><button class='btn' data-a='alogin' ${AU.busy?'disabled':''}>Войти</button><button class='chip' data-a='areg' style='padding:12px 18px' ${AU.busy?'disabled':''}>Создать аккаунт</button></div>${AU.msg?`<p class='sub' style='margin:10px 0 0;color:var(--ac2)'>${esc(AU.msg)}</p>`:''}</div>`;
  }else{
   h+=`<div class='svp' style='margin-bottom:22px'><b>${esc(U.email||'')}</b><p class='sub' style='margin:6px 0 0'>${SYT[SY.st]||''}${META.dirty?' (есть неотправленные изменения)':''}</p>${SY.st==='err'&&SY.msg?`<p class='sub' style='margin:6px 0 0;color:#ff9db8;font-size:13px'>Ответ сервера: ${esc(SY.msg)}</p>`:''}`;
   if(SYNCQ)h+=`<div style='margin-top:12px'><b style='color:#ff9db8'>Данные есть и на сервере, и на этом устройстве</b><p class='sub' style='margin:6px 0 0'>На сервере: ${cnt(SYNCQ.d)}.<br>На этом устройстве: ${cnt(S)}.<br>Выбери, какие оставить. Вторые будут заменены. Перед выбором можно сохранить копию ниже.</p><div class='add'><button class='btn' data-a='syr'>Взять данные с сервера</button><button class='chip' data-a='syl' style='padding:12px 18px'>Отправить данные с этого устройства</button></div></div>`;
-  h+=`<div class='add'><button class='chip' data-a='async' style='padding:12px 18px'>Синхронизировать сейчас</button><button class='chip' data-a='alogout' style='padding:12px 18px'>Выйти</button><button class='chip ${pend==='wipe'?'ask':''}' data-a='awipe' style='padding:12px 18px'>${pend==='wipe'?'Точно стереть?':'Выйти и стереть данные здесь'}</button></div></div>`;
+  h+=`<div class='add'><button class='chip' data-a='async' style='padding:12px 18px'>Синхронизировать сейчас</button><button class='chip' data-a='alogout' style='padding:12px 18px'>Выйти</button><button class='chip ${pend==='wipe'?'ask':''}' data-a='awipe' style='padding:12px 18px'>${pend==='wipe'?'Точно стереть?':'Выйти и стереть данные здесь'}</button><button class='chip ${pend==='delsrv'?'ask':''}' data-a='adelsrv' style='padding:12px 18px'>${pend==='delsrv'?'Точно удалить с сервера?':'Удалить мои данные с сервера'}</button><button class='lnk' data-a='tab' data-v='policy'>Политика конфиденциальности</button></div></div>`;
  }
  return h}
 if(sb){sb.auth.onAuthStateChange((ev,ses)=>{const u=ses?ses.user:null;
@@ -386,6 +393,27 @@ if(sb){sb.auth.onAuthStateChange((ev,ses)=>{const u=ses?ses.user:null;
   if(first){pulled=u.id;setTimeout(()=>pull(),0)}
  })}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&U&&sb&&!SYNCQ)pull()});
+async function delSrv(){
+ if(!sb||!U)return;
+ clearTimeout(pt);SY.busy=true;SY.st='busy';nav();
+ let ok=false;
+ try{const r=await sb.from('user_data').delete().eq('user_id',U.id);if(r.error)throw r.error;ok=true}catch(e){SY.st='err';SY.msg=String((e&&e.message)||e)}
+ SY.busy=false;
+ if(ok){try{await sb.auth.signOut()}catch(e){}META={uid:'',remoteT:'',dirty:false};saveMeta();U=null;pulled='';SYNCQ=null;SY.st='idle';AU.msg='Данные удалены с сервера, данные на этом устройстве сохранены. Чтобы удалить и сам аккаунт (почту), напиши на atgar.su@gmail.com.'}
+ nav();render();
+}
+function policyHTML(){
+ return `<div class='top'><div><h1>Политика конфиденциальности</h1><p class='sub' style='margin:0'>Версия от 16.12.2026</p></div><button class='chip' data-a='tab' data-v='data' style='padding:10px 16px'>← Назад</button></div>
+ <div class='soon pol' style='max-width:760px;color:var(--tx)'>
+ <h2 style='margin-top:0'>1. Кто отвечает за данные</h2><p>Оператором данных является владелец сайта, Артём. По любым вопросам о данных, а также чтобы отозвать согласие или потребовать удаления, напиши на atgar.su@gmail.com.</p>
+ <h2>2. Какие данные обрабатываются</h2><p>• Адрес электронной почты, указанный при регистрации.<br>• Пароль. Его обрабатывает сервис входа Supabase, он хранится в виде хеша, владелец сайта его не видит.<br>• Записи в приложении: привычки, задачи, счета и операции, цели и этапы.<br>• Технические данные подключения (например, IP-адрес), которые автоматически обрабатывают сервисы, на которых работает сайт.</p>
+ <h2>3. Зачем эти данные нужны</h2><p>Только для работы аккаунта и синхронизации данных между устройствами. Данные не используются для рекламы, не продаются и не передаются третьим лицам, кроме сервисов, без которых работа невозможна (хранение и вход). Рекламных и аналитических сервисов на сайте нет. Для работы и входа приложение использует хранилище браузера.</p>
+ <h2>4. Где данные хранятся</h2><p>Данные аккаунта хранятся в сервисе Supabase, на сервере в Западной Европе (Ирландия), то есть за пределами России. Сайт размещён на GitHub Pages. Для отображения загружаются шрифты Google Fonts и библиотека входа с jsDelivr, этим сервисам может быть доступен IP-адрес посетителя. Если ты не согласен с хранением данных за пределами России, не создавай аккаунт: приложение полностью работает без него, и тогда данные остаются только в браузере на твоём устройстве.</p>
+ <h2>5. Срок хранения и удаление</h2><p>Данные хранятся, пока существует аккаунт или пока ты их не удалишь. Записи на сервере можно удалить кнопкой «Удалить мои данные с сервера» в разделе «Данные». Чтобы удалить и сам аккаунт (почту), напиши на atgar.su@gmail.com.</p>
+ <h2>6. Твои права</h2><p>Ты можешь узнать, какие данные хранятся (кнопка «Сохранить копию» выгружает их в файл), требовать исправления и удаления данных и в любое время отозвать согласие. Для этого достаточно написать на atgar.su@gmail.com.</p>
+ <h2>7. Безопасность</h2><p>Соединение защищено (HTTPS). Доступ к данным ограничен правилами базы: каждый вошедший пользователь видит и меняет только свою запись. Как владелец проекта я технически имею доступ к базе данных через панель управления и не буду просматривать записи без необходимости, например для устранения сбоя.</p>
+ <h2>8. Изменения</h2><p>Изменения политики публикуются на этой странице с новой датой. При существенных изменениях может потребоваться новое согласие.</p>
+ </div>`}
 function render(reset){
  nav();
  const el=document.getElementById('main');
@@ -395,6 +423,7 @@ function render(reset){
  else if(tab==='money')el.innerHTML=moneyHTML();
  else if(tab==='goals')el.innerHTML=goalsHTML();
  else if(tab==='data')el.innerHTML=dataHTML();
+ else if(tab==='policy')el.innerHTML=policyHTML();
  else el.innerHTML=`<h1>${SOON[tab][0]}</h1><p class="sub">${SOON[tab][1]}</p><div class="soon">Этот раздел появится на следующем шаге. Привычки, планер и финансы уже работают и сохраняются на этом устройстве.</div>`;
  const ng=el.querySelector('.grid');
  if(ng){if(reset){const t=ng.querySelector('th.today');ng.scrollLeft=t?Math.max(0,t.offsetLeft-ng.clientWidth/2):0}else ng.scrollLeft=left}
@@ -403,8 +432,8 @@ function addHabit(name){name=(name||'').trim();if(!name)return;S.habits.push({id
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const a=b.dataset.a,v=b.dataset.v,k=b.dataset.k;
- if(a!=='del'&&a!=='tdel'&&a!=='fdel'&&a!=='adel'&&a!=='gdel'&&a!=='awipe')pend=null;
- if(a==='tab'){tab=v}
+ if(a!=='del'&&a!=='tdel'&&a!=='fdel'&&a!=='adel'&&a!=='gdel'&&a!=='awipe'&&a!=='adelsrv')pend=null;
+ if(a==='tab'){tab=v;window.scrollTo(0,0)}
  else if(a==='prev'){view.setMonth(view.getMonth()-1)}
  else if(a==='next'){view.setMonth(view.getMonth()+1)}
  else if(a==='tog'){const h=S.habits.find(x=>x.id===v);if(h){if(h.d[k])delete h.d[k];else h.d[k]=1;save()}}
@@ -426,6 +455,7 @@ document.addEventListener('click',e=>{
  else if(a==='gunlink'){const g=S.goals.find(x=>x.id===v);if(g){if(k==='h'){g.habit='';g.hOn=false}else{g.acc='';g.target=0;g.mOn=false}save()}}
  else if(a==='gstog'){const g=S.goals.find(x=>x.id===v);if(g&&g.steps[k]){g.steps[k].done=!g.steps[k].done;save()}}
  else if(a==='gsdel'){const g=S.goals.find(x=>x.id===v);if(g){g.steps.splice(+k,1);save()}}
+ else if(a==='adelsrv'){if(pend==='delsrv'){pend=null;delSrv();return}pend='delsrv'}
  else if(a==='alogin'){doAuth('in');return}
  else if(a==='areg'){doAuth('up');return}
  else if(a==='alogout'){doOut();return}
@@ -469,7 +499,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.tar
 document.addEventListener('input',e=>{const k={nt:'t',nd:'d',nm:'m'}[e.target.id];if(k)D[k]=e.target.value});
 document.addEventListener('change',e=>{if(e.target.id!=='imp')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(String(r.result));if(o&&o.app==='focus'&&o.data&&okD(o.data))IMP={d:norm(o.data),when:o.saved||''};else IMP={err:'Этот файл не похож на копию приложения «Фокус» или повреждён.'}}catch(x){IMP={err:'Не удалось прочитать файл. Выбери файл копии с расширением .json.'}}MSG='';render()};r.onerror=()=>{IMP={err:'Не удалось прочитать файл.'};render()};r.readAsText(f)});
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const id=e.target.id||'',f={gn:'n',gd:'d'}[id];if(f)G[f]=e.target.value;if(id.startsWith('gs-'))GS[id.slice(3)]=e.target.value;if(id.startsWith('gu-'))GA[id.slice(3)]=e.target.value;if(id.startsWith('gc-'))GC[id.slice(3)]=e.target.value;if(ev==='change'){const p=id.slice(0,3),g=S.goals.find(x=>x.id===id.slice(3));if(g&&(p==='gh-'||p==='ga-'||p==='gm-')){if(p==='gh-')g.habit=e.target.value;else if(p==='ga-')g.acc=e.target.value;else{const n=num(e.target.value);g.target=n>0?n:0}save();render()}}}));
-['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const id=e.target.id||'',f={fs:'s',fc:'c',fa:'a',fd:'d',fn:'n',na:'na',nb:'nb'}[id];if(f)F[f]=e.target.value;if(id==='vs')SV.s=e.target.value;if(id==='va')SV.a=e.target.value;if(id==='ae')AU.e=e.target.value;if(id==='ap')AU.p=e.target.value;if(ev==='change'&&id.startsWith('bl-')){const c=EXP[+id.slice(3)],n=num(e.target.value);if(n>0)S.bud[c]=n;else delete S.bud[c];save();render()}}));
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const id=e.target.id||'',f={fs:'s',fc:'c',fa:'a',fd:'d',fn:'n',na:'na',nb:'nb'}[id];if(f)F[f]=e.target.value;if(id==='vs')SV.s=e.target.value;if(id==='va')SV.a=e.target.value;if(id==='ae')AU.e=e.target.value;if(id==='ap')AU.p=e.target.value;if(id==='ac')AU.c=e.target.checked;if(ev==='change'&&id.startsWith('bl-')){const c=EXP[+id.slice(3)],n=num(e.target.value);if(n>0)S.bud[c]=n;else delete S.bud[c];save();render()}}));
 render(true);
 </script>
 </body>
