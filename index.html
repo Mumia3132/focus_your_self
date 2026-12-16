@@ -319,7 +319,7 @@ async function push(){
   if(META.remoteT){const r=await sb.from('user_data').update({data:S,updated_at:now}).eq('user_id',U.id).eq('updated_at',META.remoteT).select('updated_at');if(r.error)throw r.error;if(r.data&&r.data.length)t=r.data[0].updated_at;else{SY.busy=false;await pull();return}}
   else{const r=await sb.from('user_data').upsert({user_id:U.id,data:S,updated_at:now}).select('updated_at');if(r.error)throw r.error;t=r.data&&r.data[0]?r.data[0].updated_at:now}
   META.uid=U.id;META.remoteT=t;META.dirty=false;saveMeta();SY.st='idle'
- }catch(e){SY.st='err'}
+ }catch(e){SY.st='err';SY.msg=String((e&&e.message)||e)}
  SY.busy=false;nav();if(tab==='data')render();
 }
 function adopt(rem){S=norm(rem.data);rawSave();META={uid:U.id,remoteT:rem.updated_at,dirty:false};saveMeta()}
@@ -338,7 +338,7 @@ async function pull(){
   else if(META.uid===U.id&&!META.dirty){adopt(rem);act='adopt'}
   else if(META.uid===U.id&&META.dirty&&META.remoteT===rem.updated_at){act='push'}
   else{SYNCQ={d:norm(rem.data),t:rem.updated_at};act='q'}
- }catch(e){act='err'}
+ }catch(e){act='err';SY.msg=String((e&&e.message)||e)}
  SY.busy=false;
  if(act==='push'){await push();return}
  SY.st=act==='err'?'err':act==='q'?'q':'idle';
@@ -375,7 +375,7 @@ function acctHTML(){
  if(!U){
   h+=`<div class='svp' style='border-color:var(--line);margin-bottom:22px'><p class='sub' style='margin:0 0 10px'>Войди, чтобы твои данные были на всех устройствах.</p><div class='add' style='margin-top:0'><input id='ae' type='email' autocomplete='email' placeholder='Почта' aria-label='Почта' value="${esc(AU.e)}"><input id='ap' type='password' autocomplete='current-password' placeholder='Пароль (от 8 символов)' aria-label='Пароль' value="${esc(AU.p)}"></div><div class='add'><button class='btn' data-a='alogin' ${AU.busy?'disabled':''}>Войти</button><button class='chip' data-a='areg' style='padding:12px 18px' ${AU.busy?'disabled':''}>Создать аккаунт</button></div>${AU.msg?`<p class='sub' style='margin:10px 0 0;color:var(--ac2)'>${esc(AU.msg)}</p>`:''}</div>`;
  }else{
-  h+=`<div class='svp' style='margin-bottom:22px'><b>${esc(U.email||'')}</b><p class='sub' style='margin:6px 0 0'>${SYT[SY.st]||''}${META.dirty?' (есть неотправленные изменения)':''}</p>`;
+  h+=`<div class='svp' style='margin-bottom:22px'><b>${esc(U.email||'')}</b><p class='sub' style='margin:6px 0 0'>${SYT[SY.st]||''}${META.dirty?' (есть неотправленные изменения)':''}</p>${SY.st==='err'&&SY.msg?`<p class='sub' style='margin:6px 0 0;color:#ff9db8;font-size:13px'>Ответ сервера: ${esc(SY.msg)}</p>`:''}`;
   if(SYNCQ)h+=`<div style='margin-top:12px'><b style='color:#ff9db8'>Данные есть и на сервере, и на этом устройстве</b><p class='sub' style='margin:6px 0 0'>На сервере: ${cnt(SYNCQ.d)}.<br>На этом устройстве: ${cnt(S)}.<br>Выбери, какие оставить. Вторые будут заменены. Перед выбором можно сохранить копию ниже.</p><div class='add'><button class='btn' data-a='syr'>Взять данные с сервера</button><button class='chip' data-a='syl' style='padding:12px 18px'>Отправить данные с этого устройства</button></div></div>`;
   h+=`<div class='add'><button class='chip' data-a='async' style='padding:12px 18px'>Синхронизировать сейчас</button><button class='chip' data-a='alogout' style='padding:12px 18px'>Выйти</button><button class='chip ${pend==='wipe'?'ask':''}' data-a='awipe' style='padding:12px 18px'>${pend==='wipe'?'Точно стереть?':'Выйти и стереть данные здесь'}</button></div></div>`;
  }
